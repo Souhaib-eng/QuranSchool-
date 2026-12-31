@@ -271,6 +271,15 @@ class LoginWindow(QWidget):
         self.login_button = QPushButton("Login")
         self.login_button.setObjectName("loginButton")
         self.login_button.setFixedHeight(46)
+        self.login_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.login_button.clicked.connect(self.handle_login)
+        self.password_input.returnPressed.connect(self.handle_login)
+
+        self.login_error = QLabel("")
+        self.login_error.setObjectName("loginError")
+        self.login_error.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.login_error.setWordWrap(True)
+        self.login_error.setVisible(False)
 
         # Register
         register_text = QLabel("Don't have an account?")
@@ -302,6 +311,7 @@ class LoginWindow(QWidget):
 
         layout.addWidget(password_label)
         layout.addLayout(password_layout)
+        layout.addWidget(self.login_error)
 
         layout.addSpacing(15)
 
@@ -506,7 +516,60 @@ class LoginWindow(QWidget):
                 text-decoration: underline;
             }
 
+            QLabel#loginError {
+                color: #bf4b4b;
+                font-size: 12px;
+                background: transparent;
+            }
+
         """)
+
+    # ======================================
+    # LOGIN HANDLING
+    # ======================================
+
+    def show_login_error(self, message):
+        self.login_error.setText(message)
+        self.login_error.setVisible(True)
+
+    def handle_login(self):
+        username = self.username_input.text().strip()
+        password = self.password_input.text()
+
+        if not username or not password:
+            self.show_login_error("Please enter your username and password.")
+            return
+
+        try:
+            from authentication.login import authenticate_user
+            user = authenticate_user(username, password)
+        except Exception as exc:
+            print("Login error:", exc)
+            user = None
+
+        if not user:
+            self.show_login_error("Invalid username or password.")
+            self.password_input.clear()
+            self.password_input.setFocus()
+            return
+
+        self.login_error.setVisible(False)
+
+        from admin.panel import AdminWindow
+
+        self.admin_window = AdminWindow(user)
+        self.admin_window.logout_requested.connect(self.return_to_login)
+        self.admin_window.show()
+        self.hide()
+
+    def return_to_login(self):
+        if getattr(self, "admin_window", None) is not None:
+            self.admin_window.close()
+            self.admin_window.deleteLater()
+            self.admin_window = None
+        self.password_input.clear()
+        self.login_error.setVisible(False)
+        self.show()
 
 
 # ==========================================
