@@ -67,25 +67,19 @@ def register_new_sheikh(person_data, sheikh_data, user_data):
     ):
         return False  # INVALID USER DATA
     # CHECK SHEIKH DATA
-    teaches_quran = sheikh_data.get('teaches_quran')
-    teaches_fiqh = sheikh_data.get('teaches_fiqh')
     if (
-        sheikh_data['start_date'] == ""
+        sheikh_data['gender'] not in ['M', 'F']
+        or sheikh_data['start_date'] == ""
         or sheikh_data['start_date'] < person_data['birth_date']
         or sheikh_data['start_date'] > today
         or sheikh_data['start_date'].split('-')[0] < person_data['birth_date'].split('-')[0]
-        or str(teaches_quran) not in ['True', 'False', 'true', 'false']
-        or str(teaches_fiqh) not in ['True', 'False', 'true', 'false']
+        or sheikh_data['teaches_quran'] not in ['True', 'False']
+        or sheikh_data['teaches_fiqh'] not in ['True', 'False']
     ):
         return False  # INVALID SHEIKH DATA
-    teaches_quran = teaches_quran is True or str(teaches_quran).lower() == 'true'
-    teaches_fiqh = teaches_fiqh is True or str(teaches_fiqh).lower() == 'true'
-    if not teaches_quran and not teaches_fiqh:
-        return False  # MUST TEACH AT LEAST ONE SUBJECT
 
     # HASH THE PASSWORD USING SHA-256
     hashed_password = hashlib.sha256(user_data['password'].encode()).hexdigest()
-    conn = None
     try:
         conn = psycopg2.connect(
             host=IP_ADDRESS,
@@ -96,26 +90,25 @@ def register_new_sheikh(person_data, sheikh_data, user_data):
         cursor = conn.cursor()
 
         # INSERT PERSON DATA
-        person_query = "INSERT INTO person (first_name, last_name, birth_date, phone) VALUES (%s, %s, %s, %s) RETURNING person_id"
-        cursor.execute(person_query, (person_data['first_name'], person_data['last_name'], person_data['birth_date'], person_data['phone']))
+        person_query = "INSERT INTO person (first_name, last_name, phone, birth_date) VALUES (%s, %s, %s, %s) RETURNING id"
+        cursor.execute(person_query, (person_data['first_name'], person_data['last_name'], person_data['phone'], person_data['birth_date']))
         person_id = cursor.fetchone()[0]
 
         # INSERT SHEIKH DATA
-        sheikh_query = "INSERT INTO sheikh (person_id, start_date, teaches_quran, teaches_fiqh) VALUES (%s, %s, %s, %s)"
-        cursor.execute(sheikh_query, (person_id, sheikh_data['start_date'], teaches_quran, teaches_fiqh))
+        name = f"{person_data['first_name']} {person_data['last_name']}".strip()
+        sheikh_query = "INSERT INTO sheikh (name, person_id, gender, start_date, teaches_quran, teaches_fiqh) VALUES (%s, %s, %s, %s, %s, %s) RETURNING id"
+        cursor.execute(sheikh_query, (name, person_id, sheikh_data['gender'], sheikh_data['start_date'], sheikh_data['teaches_quran'], sheikh_data['teaches_fiqh']))
+        cursor.fetchone()
 
         # INSERT USER ACCOUNT DATA
-        user_query = "INSERT INTO user_account (person_id, username, password_hash, role) VALUES (%s, %s, %s, 'SHEIKH')"
-        cursor.execute(user_query, (person_id, user_data['username'], hashed_password))
+        user_query = "INSERT INTO user_account (username, password_hash, person_id, role) VALUES (%s, %s, %s, 'sheikh') RETURNING id"
+        cursor.execute(user_query, (user_data['username'], hashed_password, person_id))
 
         conn.commit()
         cursor.close()
+        conn.close()
+
         return True  # REGISTRATION SUCCESSFUL
     except Exception as e:
-        if conn:
-            conn.rollback()
         print("Error connecting to the database:", e)
         return False  # REGISTRATION FAILED
-    finally:
-        if conn:
-            conn.close()

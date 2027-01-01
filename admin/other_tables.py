@@ -33,7 +33,7 @@ class UserDialog(FormDialog):
         self.set_validator(self.validate)
 
         if user_row:
-            _id, person_id, username, _password_hash, role, is_active, _must_change, _created_at = user_row
+            _id, username, _password_hash, person_id, role, is_active = user_row
             self.username_edit = QLineEdit(username)
             self.role_field = QLineEdit(role.title())
             self.role_field.setReadOnly(True)
@@ -58,9 +58,10 @@ class UserDialog(FormDialog):
             self.password_edit.setPlaceholderText("At least 8 characters")
             self.confirm_edit = QLineEdit()
             self.confirm_edit.setEchoMode(QLineEdit.EchoMode.Password)
-            self.role_combo = make_combo([("Admin", "ADMIN"), ("Sheikh", "SHEIKH")], "SHEIKH")
+            self.role_combo = make_combo([("Admin", "admin"), ("Sheikh", "sheikh")], "sheikh")
             self.person_spin = QSpinBox()
-            self.person_spin.setRange(1, 999999)
+            self.person_spin.setRange(0, 999999)
+            self.person_spin.setSpecialValueText("— (none)")
             self.add_row("Username", self.username_edit)
             self.add_row("Password", self.password_edit)
             self.add_row("Confirm Password", self.confirm_edit)
@@ -83,18 +84,14 @@ class UserDialog(FormDialog):
                 return "Password must be at least 8 characters."
             if password != confirm:
                 return "Password and confirmation do not match."
-            person_id = int(self.person_spin.value())
-            if person_id <= 0:
-                return "Person ID is required."
-            if q.get_person_by_id(person_id) is None:
-                return f"Person ID {person_id} does not exist."
         return None
 
     def add_data(self):
+        person_id = int(self.person_spin.value())
         return {
             "username": self.username_edit.text().strip(),
             "password_hash": hashlib.sha256(self.password_edit.text().encode()).hexdigest(),
-            "person_id": int(self.person_spin.value()),
+            "person_id": person_id if person_id > 0 else None,
             "role": self.role_combo.currentData(),
         }
 
@@ -131,12 +128,12 @@ class UsersPage(CrudPage):
             needle = search.lower()
             rows = [
                 r for r in rows
-                if needle in f"{r[0]} {r[2]} {r[4]} {'active' if r[5] else 'inactive'}".lower()
+                if needle in f"{r[0]} {r[1]} {r[4]} {'active' if r[5] else 'inactive'}".lower()
             ]
         return rows
 
     def format_row(self, raw):
-        _id, person_id, username, _hash, role, is_active, _must_change, _created_at = raw
+        _id, username, _hash, person_id, role, is_active = raw
         return [
             _id,
             username,
@@ -183,7 +180,7 @@ class UsersPage(CrudPage):
             return
         data = dlg.edit_data()
         changed = False
-        if data["username"] != raw[2]:
+        if data["username"] != raw[1]:
             res = q.update_user_account_username(raw[0], data["username"])
             if not res:
                 QMessageBox.warning(self, "Edit User", "The username could not be updated. It may already be taken.")
@@ -209,7 +206,7 @@ class UsersPage(CrudPage):
         answer = QMessageBox.question(
             self,
             "Deactivate User",
-            f'Deactivate the account "{raw[2]}"?\nThe user will no longer be able to log in.',
+            f'Deactivate the account "{raw[1]}"?\nThe user will no longer be able to log in.',
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.No,
         )

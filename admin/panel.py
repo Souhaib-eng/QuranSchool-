@@ -256,16 +256,16 @@ class AdminWindow(QWidget):
                 "id": user_info.get("id"),
                 "username": user_info.get("username", "admin"),
                 "person_id": user_info.get("person_id"),
-                "role": str(user_info.get("role", "ADMIN")).upper(),
+                "role": user_info.get("role", "admin"),
             }
         if isinstance(user_info, (tuple, list)):
             return {
                 "id": user_info[0] if len(user_info) > 0 else None,
-                "person_id": user_info[1] if len(user_info) > 1 else None,
-                "username": user_info[2] if len(user_info) > 2 else "admin",
-                "role": str(user_info[4] if len(user_info) > 4 else "ADMIN").upper(),
+                "username": user_info[1] if len(user_info) > 1 else "admin",
+                "person_id": user_info[3] if len(user_info) > 3 else None,
+                "role": user_info[4] if len(user_info) > 4 else "admin",
             }
-        return {"id": None, "username": "admin", "person_id": None, "role": "ADMIN"}
+        return {"id": None, "username": "admin", "person_id": None, "role": "admin"}
 
     # ------------------------------------------------------------------
     def _build_sidebar(self):

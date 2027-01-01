@@ -128,7 +128,7 @@ class SessionsPage(CrudPage):
         if dlg.exec() != QDialog.DialogCode.Accepted:
             return
         data = dlg.data()
-        result = q.update_session(raw[0], raw[1], data)
+        result = q.update_session(raw[1], data)
         if not result:
             QMessageBox.warning(self, "Edit Session", "The session could not be updated. The session number may already be used.")
             return
@@ -139,4 +139,4 @@ class SessionsPage(CrudPage):
         return f"session {raw[1]} of {self.halaqa_map.get(raw[0], 'this halaqa')}"
 
     def perform_delete(self, raw):
-        return q.delete_session(raw[0], raw[1])
+        return q.delete_session(raw[1])
