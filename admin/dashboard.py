@@ -249,6 +249,7 @@ class DashboardPage(QWidget):
         halaqas = list(q.get_all_halaqas() or [])
         sessions = list(q.get_all_sessions() or [])
         attendance = list(q.get_all_attendance() or [])
+        enrollments = list(q.get_all_enrollments() or [])
         stats = q.get_attendance_statistics() or (0, 0, 0)
 
         total_attendance = stats[0] or 0
@@ -266,7 +267,7 @@ class DashboardPage(QWidget):
 
         # ---- attendance overview (last 6 months)
         if attendance:
-            att_dates = [r[4] for r in attendance if isinstance(r[4], (date, datetime))]
+            att_dates = [r[3] for r in attendance if isinstance(r[3], (date, datetime))]
             end_date = max(att_dates) if att_dates else date.today()
             if isinstance(end_date, datetime):
                 end_date = end_date.date()
@@ -282,11 +283,11 @@ class DashboardPage(QWidget):
         for year, month in months:
             month_rows = [
                 r for r in attendance
-                if isinstance(r[4], (date, datetime))
-                and r[4].year == year and r[4].month == month
+                if isinstance(r[3], (date, datetime))
+                and r[3].year == year and r[3].month == month
             ]
             month_rate = (
-                sum(1 for r in month_rows if r[5]) / len(month_rows) * 100
+                sum(1 for r in month_rows if r[4]) / len(month_rows) * 100
                 if month_rows else 0
             )
             points.append((MONTHS_EN[month - 1], month_rate))
@@ -294,8 +295,8 @@ class DashboardPage(QWidget):
 
         # ---- students per halaqa donut
         enrolled = defaultdict(set)
-        for r in attendance:
-            enrolled[r[2]].add(r[1])
+        for r in enrollments:
+            enrolled[r[1]].add(r[0])
         counts = [
             (halaqa_map.get(hid, f"Halaqa #{hid}"), len(sids))
             for hid, sids in enrolled.items() if sids
@@ -342,7 +343,7 @@ class DashboardPage(QWidget):
         # ---- top students
         student_stats = defaultdict(lambda: [0, 0, 0, Counter()])
         for r in attendance:
-            sid, hid, present, pages = r[1], r[2], bool(r[5]), r[6] or 0
+            sid, hid, present, pages = r[0], r[1], bool(r[4]), r[5] or 0
             st = student_stats[sid]
             st[0] += 1
             if present:
@@ -366,13 +367,13 @@ class DashboardPage(QWidget):
 
         # ---- recent activities
         clear_layout(self.activity_layout)
-        recent = sorted(attendance, key=lambda r: (str(r[4]), r[0]), reverse=True)[:5]
+        recent = sorted(attendance, key=lambda r: (str(r[3]), r[0]), reverse=True)[:5]
         if not recent:
             empty = QLabel("No recent activity yet.")
             empty.setObjectName("Muted")
             self.activity_layout.addWidget(empty)
         for r in recent:
-            sid, hid, _sno, att_date, present, pages = r[1], r[2], r[3], r[4], bool(r[5]), r[6] or 0
+            sid, hid, _sno, att_date, present, pages = r[0], r[1], r[2], r[3], bool(r[4]), r[5] or 0
             student_name = student_map.get(sid, f"Student #{sid}")
             halaqa_name = halaqa_map.get(hid, f"Halaqa #{hid}")
             if present:

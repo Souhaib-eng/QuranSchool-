@@ -3,7 +3,13 @@ from database.config import DATABASE_NAME, IP_ADDRESS, PORT, USER_NAME, DATABASE
 
 # ADMIN PRIVILEGES
 def is_admin(user):
-    return user.role == 'admin'
+    if isinstance(user, dict):
+        role = user.get('role')
+    elif isinstance(user, (tuple, list)):
+        role = user[4] if len(user) > 4 else None
+    else:
+        role = getattr(user, 'role', None)
+    return str(role).upper() == 'ADMIN'
 
 def check_if_admin(user_id):
     try:
@@ -14,13 +20,13 @@ def check_if_admin(user_id):
             password=DATABASE_PASSWORD
         )
         cursor = conn.cursor()
-        query = "SELECT role FROM user_account WHERE id = %s"
+        query = "SELECT role FROM user_account WHERE user_id = %s"
         cursor.execute(query, (user_id,))
         result = cursor.fetchone()
         cursor.close()
         conn.close()
 
-        if result and result[0] == 'admin':
+        if result and result[0] == 'ADMIN':
             return True
         else:
             return False

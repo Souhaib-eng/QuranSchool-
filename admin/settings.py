@@ -107,7 +107,7 @@ class SettingsPage(QWidget):
         uid = self.user_info.get("id")
         row = q.get_user_by_id(uid) if uid is not None else None
         if row:
-            _id, username, _password_hash, person_id, role, is_active = row
+            _id, person_id, username, _password_hash, role, is_active, _must_change, _created_at = row
             self.user_info.update(
                 id=_id,
                 username=username,
@@ -478,7 +478,7 @@ class SettingsPage(QWidget):
         if not user:
             self._set_status(self.password_status, "Unable to load the current account.", False)
             return
-        stored_hash = user[2]
+        stored_hash = user[3]
         current_hash = hashlib.sha256(current.encode()).hexdigest()
         if current_hash != stored_hash:
             self._set_status(self.password_status, "Current password is incorrect.", False)

@@ -40,7 +40,7 @@ class AttendanceDialog(FormDialog):
         halaqa_items = [(f"#{r[0]} · {r[1]}", r[0]) for r in self.halaqas]
 
         if attendance_row:
-            _id, student_id, halaqa_id, session_no, att_date, present, pages = attendance_row
+            student_id, halaqa_id, session_no, att_date, present, pages = attendance_row
         else:
             student_id = student_items[0][1] if student_items else None
             halaqa_id = halaqa_items[0][1] if halaqa_items else None
@@ -107,7 +107,7 @@ class AttendanceDialog(FormDialog):
     def data(self):
         present = bool(self.status_combo.currentData())
         return {
-            "student_id": self.student_combo.currentData(),
+            "person_id": self.student_combo.currentData(),
             "halaqa_id": self.halaqa_combo.currentData(),
             "session_no": self.session_combo.currentData(),
             "attendance_date": self.date_edit.date().toString("yyyy-MM-dd"),
@@ -117,7 +117,7 @@ class AttendanceDialog(FormDialog):
 
 
 class AttendancePage(CrudPage):
-    COLUMNS = ["ID", "Student", "Halaqa", "Session No", "Date", "Status", "Pages"]
+    COLUMNS = ["Student", "Halaqa", "Session No", "Date", "Status", "Pages"]
 
     def __init__(self, parent=None):
         self.student_map = {}
@@ -131,7 +131,7 @@ class AttendancePage(CrudPage):
             add_text="Record Attendance",
             allow_delete=False,
             search_server=False,
-            column_modes=["content", "stretch", "stretch", "content", "content", "content", "content"],
+            column_modes=["stretch", "stretch", "content", "content", "content", "content"],
             parent=parent,
         )
 
@@ -139,24 +139,23 @@ class AttendancePage(CrudPage):
         self.student_map = {r[0]: r[1] for r in (q.get_all_students() or [])}
         self.halaqa_map = {r[0]: r[1] for r in (q.get_all_halaqas() or [])}
         rows = list(q.get_all_attendance() or [])
-        rows.sort(key=lambda r: (r[4], r[0]), reverse=True)
+        rows.sort(key=lambda r: (r[3], r[0]), reverse=True)
         if search:
             needle = search.lower()
             rows = [
                 r for r in rows
                 if needle in " ".join([
-                    str(r[0]), str(self.student_map.get(r[1], "")),
-                    str(self.halaqa_map.get(r[2], "")), str(r[3]),
-                    fmt_date(r[4]), "present" if r[5] else "absent", str(r[6]),
+                    str(r[0]), str(self.student_map.get(r[0], "")),
+                    str(self.halaqa_map.get(r[1], "")), str(r[2]),
+                    fmt_date(r[3]), "present" if r[4] else "absent", str(r[5]),
                 ]).lower()
             ]
         return rows
 
     def format_row(self, raw):
-        _id, student_id, halaqa_id, session_no, att_date, present, pages = raw
+        person_id, halaqa_id, session_no, att_date, present, pages = raw
         return [
-            _id,
-            self.student_map.get(student_id, f"Student #{student_id}"),
+            self.student_map.get(person_id, f"Student #{person_id}"),
             self.halaqa_map.get(halaqa_id, f"Halaqa #{halaqa_id}"),
             session_no,
             fmt_date(att_date),
@@ -165,9 +164,9 @@ class AttendancePage(CrudPage):
         ]
 
     def style_row(self, row_index, raw):
-        item = self.table.item(row_index, 5)
+        item = self.table.item(row_index, 4)
         if item:
-            item.setForeground(QColor(COLORS["primary"] if raw[5] else COLORS["danger"]))
+            item.setForeground(QColor(COLORS["primary"] if raw[4] else COLORS["danger"]))
             font = QFont("Arial", 10)
             font.setBold(True)
             item.setFont(font)
@@ -202,7 +201,7 @@ class AttendancePage(CrudPage):
         )
         if dlg.exec() != QDialog.DialogCode.Accepted:
             return
-        result = q.update_attendance(raw[0], dlg.data())
+        result = q.update_attendance(raw, dlg.data())
         if not result:
             QMessageBox.warning(self, "Edit Attendance", "The attendance record could not be updated. Please check the selected session.")
             return

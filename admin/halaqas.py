@@ -26,14 +26,14 @@ class HalaqaDialog(FormDialog):
         self.name_edit = QLineEdit(halaqa[1] if halaqa else "")
         self.name_edit.setPlaceholderText("e.g. Halaqa A")
         self.type_combo = make_combo(HALAQA_TYPES, halaqa[2] if halaqa else "MEMORIZATION")
-        self.sheikh_combo = make_combo(sheikh_items, halaqa[3] if halaqa else (sheikh_items[0][1] if sheikh_items else None))
+        self.sheikh_combo = make_combo(sheikh_items, halaqa[5] if halaqa else (sheikh_items[0][1] if sheikh_items else None))
         self.branch_combo = make_combo(branch_items, halaqa[6] if halaqa else (branch_items[0][1] if branch_items else None))
         self.min_age_spin = QSpinBox()
         self.min_age_spin.setRange(0, 100)
-        self.min_age_spin.setValue(int(halaqa[4]) if halaqa else 8)
+        self.min_age_spin.setValue(int(halaqa[3]) if halaqa else 8)
         self.max_age_spin = QSpinBox()
         self.max_age_spin.setRange(0, 100)
-        self.max_age_spin.setValue(int(halaqa[5]) if halaqa else 14)
+        self.max_age_spin.setValue(int(halaqa[4]) if halaqa else 14)
 
         self.add_row("Halaqa Name", self.name_edit)
         self.add_row("Type", self.type_combo)
@@ -57,7 +57,7 @@ class HalaqaDialog(FormDialog):
         return {
             "name": self.name_edit.text().strip(),
             "type": self.type_combo.currentData(),
-            "sheikh_id": self.sheikh_combo.currentData(),
+            "person_id": self.sheikh_combo.currentData(),
             "min_age": int(self.min_age_spin.value()),
             "max_age": int(self.max_age_spin.value()),
             "branch_id": self.branch_combo.currentData(),
@@ -93,9 +93,9 @@ class HalaqasPage(CrudPage):
             for r in rows:
                 hay = " ".join([
                     str(r[0]), str(r[1]), str(r[2]),
-                    str(self.sheikh_map.get(r[3], "")),
+                    str(self.sheikh_map.get(r[5], "")),
                     str(self.branch_map.get(r[6], "")),
-                    str(r[4]), str(r[5]),
+                    str(r[3]), str(r[4]),
                 ]).lower()
                 if needle in hay:
                     filtered.append(r)
@@ -103,12 +103,12 @@ class HalaqasPage(CrudPage):
         return rows
 
     def format_row(self, raw):
-        _id, name, htype, sheikh_id, min_age, max_age, branch_id = raw
+        _id, name, htype, min_age, max_age, person_id, branch_id = raw
         return [
             _id,
             name,
             htype.title() if htype else "",
-            self.sheikh_map.get(sheikh_id, "—"),
+            self.sheikh_map.get(person_id, "—"),
             f"{min_age} - {max_age} yrs",
             self.branch_map.get(branch_id, "—"),
         ]

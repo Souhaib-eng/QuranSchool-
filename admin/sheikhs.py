@@ -19,9 +19,8 @@ class SheikhDialog(FormDialog):
         self.set_validator(self.validate)
 
         if sheikh:
-            _, name, gender, start_date, teaches_quran, teaches_fiqh, _person_id = sheikh
+            _person_id, name, start_date, teaches_quran, teaches_fiqh = sheikh
             self.name_edit = QLineEdit(name or "")
-            self.gender_combo = make_combo([("Male", "M"), ("Female", "F")], gender)
             self.start_edit = make_date_edit(start_date)
             self.start_edit.setMaximumDate(QDate.currentDate())
             self.quran_check = QCheckBox("Teaches Quran")
@@ -35,7 +34,6 @@ class SheikhDialog(FormDialog):
             check_layout.addWidget(self.fiqh_check)
             check_layout.addStretch(1)
             self.add_row("Full Name", self.name_edit)
-            self.add_row("Gender", self.gender_combo)
             self.add_row("Start Date", self.start_edit)
             self.add_row("Subjects", checks)
         else:
@@ -43,7 +41,6 @@ class SheikhDialog(FormDialog):
             self.first_edit.setPlaceholderText("First name")
             self.last_edit = QLineEdit()
             self.last_edit.setPlaceholderText("Last name")
-            self.gender_combo = make_combo([("Male", "M"), ("Female", "F")], "M")
             self.birth_edit = make_date_edit(QDate(1985, 1, 1))
             self.birth_edit.setMaximumDate(QDate.currentDate())
             self.phone_edit = QLineEdit()
@@ -61,7 +58,6 @@ class SheikhDialog(FormDialog):
             check_layout.addStretch(1)
             self.add_row("First Name", self.first_edit)
             self.add_row("Last Name", self.last_edit)
-            self.add_row("Gender", self.gender_combo)
             self.add_row("Birth Date", self.birth_edit)
             self.add_row("Phone", self.phone_edit)
             self.add_row("Start Date", self.start_edit)
@@ -96,8 +92,6 @@ class SheikhDialog(FormDialog):
             "phone": self.phone_edit.text().strip(),
         }
         sheikh_data = {
-            "name": f"{first} {last}".strip(),
-            "gender": self.gender_combo.currentData(),
             "start_date": self.start_edit.date().toString("yyyy-MM-dd"),
             "teaches_quran": bool(self.quran_check.isChecked()),
             "teaches_fiqh": bool(self.fiqh_check.isChecked()),
@@ -107,7 +101,6 @@ class SheikhDialog(FormDialog):
     def update_data(self):
         return {
             "name": self.name_edit.text().strip(),
-            "gender": self.gender_combo.currentData(),
             "start_date": self.start_edit.date().toString("yyyy-MM-dd"),
             "teaches_quran": bool(self.quran_check.isChecked()),
             "teaches_fiqh": bool(self.fiqh_check.isChecked()),
@@ -115,7 +108,7 @@ class SheikhDialog(FormDialog):
 
 
 class SheikhsPage(CrudPage):
-    COLUMNS = ["ID", "Sheikh Name", "Gender", "Start Date", "Teaches Quran", "Teaches Fiqh"]
+    COLUMNS = ["ID", "Sheikh Name", "Start Date", "Teaches Quran", "Teaches Fiqh"]
 
     def __init__(self, parent=None):
         super().__init__(
@@ -127,7 +120,7 @@ class SheikhsPage(CrudPage):
             add_text="Add Sheikh",
             allow_delete=True,
             search_server=True,
-            column_modes=["content", "stretch", "content", "content", "content", "content"],
+            column_modes=["content", "stretch", "content", "content", "content"],
             parent=parent,
         )
 
@@ -139,11 +132,10 @@ class SheikhsPage(CrudPage):
         return list(rows or [])
 
     def format_row(self, raw):
-        _id, name, gender, start_date, teaches_quran, teaches_fiqh, _person_id = raw
+        _id, name, start_date, teaches_quran, teaches_fiqh = raw
         return [
             _id,
             name,
-            "Male" if gender == "M" else "Female",
             fmt_date(start_date),
             "Yes" if teaches_quran else "No",
             "Yes" if teaches_fiqh else "No",

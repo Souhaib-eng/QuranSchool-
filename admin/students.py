@@ -19,7 +19,7 @@ class StudentDialog(FormDialog):
         self.set_validator(self.validate)
 
         if student:
-            _, name, gender, registration_date, memorized_hizb, _person_id = student
+            _person_id, name, gender, registration_date, memorized_hizb = student
             self.name_edit = QLineEdit(name or "")
             self.name_edit.setPlaceholderText("Full name")
             self.gender_combo = make_combo([("Male", "M"), ("Female", "F")], gender)
@@ -120,7 +120,7 @@ class StudentsPage(CrudPage):
         return list(rows or [])
 
     def format_row(self, raw):
-        _id, name, gender, registration_date, memorized_hizb, _person_id = raw
+        _id, name, gender, registration_date, memorized_hizb = raw
         return [
             _id,
             name,
